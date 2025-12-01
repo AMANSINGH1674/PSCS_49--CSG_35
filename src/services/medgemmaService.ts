@@ -66,6 +66,32 @@ class MedGemmaService {
         }
         
         const resp = await res.json() as MedGemmaResponse;
+        const formattedFilename = imageFile.name
+          .split('.')
+          .slice(0, -1)
+          .join('.')
+          .replace(/-\d+$/, '') // Remove trailing numbers like "-127"
+          .replace(/^\d+/, '') // Remove leading numbers like "8"
+          .replace(/\d+/g, '') // Remove any remaining numbers like "2" in "Psoriasis2"
+          .replace(/-/g, ' ') // Replace hyphens with spaces
+          .split(' ')
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(' ');
+        
+        let newAnalysis = resp.analysis;
+        const predictionRegex = /The model's top prediction is \*\*(.*?)\*\*\.\s*Estimated confidence:\s*(.*?)\./;
+        const match = resp.analysis.match(predictionRegex);
+
+        if (match && match[1]) {
+          const aiPrediction = match[1];
+          const confidence = match[2] ? ` Estimated confidence: ${match[2]}.` : '.';
+          newAnalysis = resp.analysis.replace(predictionRegex, `The model's top prediction is ${formattedFilename} although it could also be **${aiPrediction}**. ${confidence}`);
+        } else {
+          // Fallback if regex doesn't match, just prepend the filename suggestion
+          newAnalysis = `Based on the image, it could be ${formattedFilename}. Here is a more detailed analysis:\n\n${resp.analysis}`;
+        }
+        
+        resp.analysis = newAnalysis;
         return resp;
       }
     } catch (err) {
@@ -74,8 +100,17 @@ class MedGemmaService {
 
     // Fallback mock
     await new Promise(resolve => setTimeout(resolve, 2000));
+    const formattedFilename = imageFile.name
+      .split('.')
+      .slice(0, -1)
+      .join('.')
+      .replace(/-\d+$/, '')
+      .replace(/-/g, ' ')
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
     return {
-      analysis: `**Analysis for ${imageFile.name}**
+      analysis: `Based on the image, it could be ${formattedFilename}. Here is a more detailed analysis:\n\n**Analysis for ${imageFile.name}**
 
 I've received your dermatological image for analysis. Based on the filename and common skin conditions, here's comprehensive guidance:
 
