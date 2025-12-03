@@ -90,7 +90,7 @@ def load_model():
         num_classes=len(CLASS_NAMES),
     )
 
-    checkpoint_path = "best_swin_dermnet_finetuned_v2.pth"
+    checkpoint_path = "/Users/amansingh/Downloads/DermaSenseAI-main 2/backend/best_swin_dermnet_finetuned_v2.pth"
     try:
         checkpoint = torch.load(checkpoint_path, map_location="cpu")
     except FileNotFoundError as exc:  # pragma: no cover
